@@ -9,6 +9,7 @@ import {
   X,
   ArrowRight,
   AlertCircle,
+  CheckCircle2,
 } from "lucide-react";
 import { SAMPLE_INPUTS, ScanType } from "../types/scan";
 
@@ -35,43 +36,54 @@ export default function ScannerCard({
   onScan,
   onClear,
 }: ScannerCardProps) {
+  const handleTextChange = (val: string) => {
+    setInputText(val);
+    setError("");
+    const trimmed = val.trim();
+    // Auto-detect if user pasted a standalone URL
+    if (/^(https?:\/\/|www\.)[^\s]+$/i.test(trimmed)) {
+      setActiveTab("url");
+    } else if (trimmed.includes("@") && trimmed.toLowerCase().includes("subject:")) {
+      setActiveTab("email");
+    }
+  };
+
   const handlePasteClipboard = async () => {
     try {
       const text = await navigator.clipboard.readText();
       if (text) {
-        setInputText(text);
-        setError("");
+        handleTextChange(text);
       } else {
         setError("Clipboard is empty. Copy a message or link first.");
       }
     } catch {
-      setError("Tap inside the text box below and paste manually.");
+      setError("Tap inside the box below and paste manually.");
     }
   };
 
   return (
-    <section className="space-y-6">
-      {/* Clean Editorial Header */}
-      <div className="space-y-2 pt-2">
+    <section className="space-y-4">
+      {/* Compact, Welcoming Header */}
+      <div className="space-y-1">
         <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-zinc-900">
           Check if a message or link is safe
         </h1>
-        <p className="text-sm sm:text-base text-zinc-600 max-w-2xl leading-relaxed">
-          Paste any suspicious SMS, WhatsApp message, email, or website address below. We analyze
-          it for common fraud patterns and tell you what to do next in plain English.
+        <p className="text-sm sm:text-base text-zinc-600 leading-relaxed">
+          Paste any suspicious SMS, WhatsApp text, email, or link below. We will check it and
+          explain what to do next in simple words.
         </p>
       </div>
 
       {/* Main Tool Surface */}
-      <div className="bg-white rounded-2xl border border-zinc-200/90 shadow-[0_1px_3px_rgba(0,0,0,0.03)] overflow-hidden">
-        {/* Top Bar: Underline Tabs + Paste Control */}
-        <div className="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-6 border-b border-zinc-200 bg-zinc-50/50">
+      <div className="bg-white rounded-2xl border border-zinc-200 shadow-[0_2px_8px_rgba(0,0,0,0.04)] overflow-hidden">
+        {/* Top Bar: Tabs + Paste */}
+        <div className="flex flex-wrap items-center justify-between gap-2 px-4 sm:px-6 border-b border-zinc-200 bg-zinc-50/70">
           <div className="flex items-center gap-1 -mb-px">
             {(
               [
-                { id: "message", label: "SMS / Message", icon: MessageSquare },
+                { id: "message", label: "Message", icon: MessageSquare },
                 { id: "url", label: "Website Link", icon: Link2 },
-                { id: "email", label: "Email Text", icon: Mail },
+                { id: "email", label: "Email", icon: Mail },
               ] as const
             ).map((tab) => {
               const Icon = tab.icon;
@@ -84,7 +96,7 @@ export default function ScannerCard({
                     setActiveTab(tab.id);
                     setError("");
                   }}
-                  className={`flex items-center gap-2 py-3.5 px-3 sm:px-4 text-xs sm:text-sm font-medium border-b-2 transition-colors ${
+                  className={`flex items-center gap-2 py-3 px-3 sm:px-4 text-sm font-medium border-b-2 transition-colors cursor-pointer ${
                     active
                       ? "border-zinc-900 text-zinc-900"
                       : "border-transparent text-zinc-500 hover:text-zinc-800"
@@ -97,11 +109,11 @@ export default function ScannerCard({
             })}
           </div>
 
-          <div className="flex items-center gap-1.5 py-2">
+          <div className="flex items-center gap-2 py-2">
             <button
               type="button"
               onClick={handlePasteClipboard}
-              className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-700 hover:text-zinc-900 bg-white hover:bg-zinc-100 border border-zinc-200 px-2.5 py-1.5 rounded-lg transition"
+              className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-zinc-800 hover:text-zinc-950 bg-white hover:bg-zinc-100 border border-zinc-300 px-3 py-1.5 rounded-lg transition cursor-pointer"
             >
               <Clipboard className="w-3.5 h-3.5" />
               <span>Paste</span>
@@ -110,7 +122,7 @@ export default function ScannerCard({
               <button
                 type="button"
                 onClick={onClear}
-                className="inline-flex items-center gap-1 text-xs font-medium text-zinc-500 hover:text-zinc-800 px-2 py-1.5 rounded-lg hover:bg-zinc-100 transition"
+                className="inline-flex items-center gap-1 text-xs sm:text-sm font-medium text-zinc-500 hover:text-zinc-900 px-2.5 py-1.5 rounded-lg hover:bg-zinc-100 transition cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
                 <span>Clear</span>
@@ -120,31 +132,46 @@ export default function ScannerCard({
         </div>
 
         {/* Input Body */}
-        <div className="p-4 sm:p-6 space-y-5">
-          <div>
+        <div className="p-4 sm:p-6 space-y-4">
+          <div className="relative">
             <label htmlFor="scanner-input" className="sr-only">
-              Content to verify
+              Paste suspicious message, email, or link
             </label>
             <textarea
               id="scanner-input"
-              rows={activeTab === "url" ? 2 : 4}
+              rows={activeTab === "url" ? 2 : 3}
               value={inputText}
-              onChange={(e) => setInputText(e.target.value)}
+              onChange={(e) => handleTextChange(e.target.value)}
               placeholder={
                 activeTab === "url"
-                  ? "Paste website address (e.g., http://combank-lk-verify.xyz)"
+                  ? "Paste website link here (e.g., http://combank-lk-verify.xyz)"
                   : activeTab === "email"
-                  ? "Paste the full email text you received..."
-                  : "Paste the SMS or WhatsApp message here..."
+                  ? "Paste the suspicious email text here..."
+                  : "Paste any SMS or WhatsApp message here..."
               }
-              className="w-full rounded-xl border border-zinc-200 bg-zinc-50/40 focus:bg-white p-3.5 sm:p-4 text-sm sm:text-base text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-zinc-900/10 focus:border-zinc-900 transition resize-y"
+              className="w-full rounded-xl border border-zinc-300 bg-zinc-50/40 focus:bg-white p-4 text-base text-zinc-900 placeholder:text-zinc-400 focus:outline-none focus:ring-2 focus:ring-zinc-900/15 focus:border-zinc-900 transition resize-y"
             />
+            {inputText.trim() && (
+              <div className="mt-1.5 flex items-center gap-1.5 text-xs text-emerald-700">
+                <CheckCircle2 className="w-3.5 h-3.5" />
+                <span>
+                  Checking as{" "}
+                  <strong>
+                    {activeTab === "url"
+                      ? "Website Link"
+                      : activeTab === "email"
+                      ? "Email Text"
+                      : "SMS / Message"}
+                  </strong>
+                </span>
+              </div>
+            )}
           </div>
 
-          {/* Footer Controls */}
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          {/* Action Row */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs text-zinc-400">Sample inputs:</span>
+              <span className="text-xs font-medium text-zinc-500">Try an example:</span>
               {SAMPLE_INPUTS.map((sample) => (
                 <button
                   key={sample.id}
@@ -154,7 +181,7 @@ export default function ScannerCard({
                     setInputText(sample.text);
                     onScan(sample.text, sample.type);
                   }}
-                  className="text-xs text-zinc-600 hover:text-zinc-900 bg-zinc-100/80 hover:bg-zinc-200/70 px-2.5 py-1.5 rounded-lg transition"
+                  className="text-xs font-medium text-zinc-700 hover:text-zinc-950 bg-zinc-100 hover:bg-zinc-200/80 px-3 py-1.5 rounded-lg transition cursor-pointer"
                 >
                   {sample.label}
                 </button>
@@ -165,9 +192,9 @@ export default function ScannerCard({
               type="button"
               onClick={() => onScan()}
               disabled={loading}
-              className="w-full sm:w-auto justify-center bg-zinc-900 hover:bg-zinc-800 active:scale-[0.99] disabled:opacity-50 text-white font-medium px-6 py-3 rounded-xl text-sm transition flex items-center gap-2 shrink-0 cursor-pointer"
+              className="w-full sm:w-auto justify-center bg-zinc-900 hover:bg-zinc-800 active:scale-[0.99] disabled:opacity-50 text-white font-medium px-6 py-3 rounded-xl text-sm sm:text-base transition flex items-center gap-2 shrink-0 cursor-pointer"
             >
-              <span>{loading ? "Analyzing..." : "Verify Safety"}</span>
+              <span>{loading ? "Checking..." : "Check Safety"}</span>
               {!loading && <ArrowRight className="w-4 h-4" />}
             </button>
           </div>
@@ -175,7 +202,7 @@ export default function ScannerCard({
           {error && (
             <div
               role="alert"
-              className="flex items-start gap-2.5 text-xs sm:text-sm text-rose-700 bg-rose-50 border border-rose-200/80 rounded-xl p-3.5"
+              className="flex items-start gap-2.5 text-sm text-rose-700 bg-rose-50 border border-rose-200 rounded-xl p-3.5"
             >
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
               <span>{error}</span>
