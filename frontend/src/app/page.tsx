@@ -40,14 +40,14 @@ export default function ScamShieldHome() {
     setLoading(true);
 
     try {
-      const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL || "";
       const response = await fetch(`${apiUrl}/api/scan`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ content: contentToScan, scan_type: typeToScan }),
       });
 
-      if (!response.ok) throw new Error("Backend connection failed");
+      if (!response.ok) throw new Error("Verification request failed");
 
       const data = await response.json();
       const newRecord: ScanResult = {
@@ -68,7 +68,7 @@ export default function ScamShieldHome() {
         document.getElementById("scan-result-section")?.scrollIntoView({ behavior: "smooth" });
       }, 100);
     } catch {
-      setError("Cannot connect to the verification service. Ensure FastAPI is running on port 8000.");
+      setError("Unable to complete the verification right now. Please try again.");
     } finally {
       setLoading(false);
     }
